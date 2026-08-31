@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12261F">
+<title>Menú de cocina</title>
+<style>
+  :root{
+    --ink:#12261F;
+    --ink-soft:#4A5F57;
+    --paper:#FFFFFF;
+    --wash:#E9F0EC;
+    --line:#C9D8D1;
+    --green:#1F6F5C;
+    --alert:#A63D18;
+    --alert-wash:#FBEDE6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;
+    background:var(--wash);
+    color:var(--ink);
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;
+    font-size:17px;
+    line-height:1.45;
+    padding-bottom:48px;
+  }
+
+  /* ---- cabecera ---- */
+  header{
+    background:var(--ink);
+    color:#fff;
+    padding:22px 20px 0;
+    position:sticky;top:0;z-index:10;
+    padding-top:max(22px,env(safe-area-inset-top));
+  }
+  .today-label{
+    font-size:13px;letter-spacing:.06em;
+    color:#9DBBAF;margin:0 0 2px;
+  }
+  h1{
+    margin:0 0 14px;
+    font-size:34px;line-height:1.05;
+    font-weight:700;letter-spacing:-.02em;
+  }
+  .strip{
+    display:flex;gap:6px;
+    overflow-x:auto;
+    padding-bottom:14px;
+    scrollbar-width:none;
+    margin:0 -20px;padding-left:20px;padding-right:20px;
+  }
+  .strip::-webkit-scrollbar{display:none;}
+  .strip button{
+    flex:0 0 auto;
+    min-width:52px;
+    padding:9px 12px;
+    border:1px solid rgba(255,255,255,.28);
+    border-radius:3px;
+    background:transparent;color:#CFE0D8;
+    font:inherit;font-size:15px;font-weight:600;
+    cursor:pointer;
+  }
+  .strip button[aria-current="true"]{
+    background:#fff;color:var(--ink);border-color:#fff;
+  }
+  .strip button:focus-visible{outline:3px solid #7FD3B8;outline-offset:2px;}
+
+  /* ---- avisos ---- */
+  .alert{
+    margin:14px 16px 0;
+    padding:13px 15px;
+    background:var(--alert-wash);
+    border-left:5px solid var(--alert);
+    color:#5E2610;
+    font-size:16px;
+  }
+  .alert b{color:var(--alert);}
+
+  /* ---- servicios ---- */
+  main{padding:16px 16px 0;}
+  .service{
+    background:var(--paper);
+    border:1px solid var(--line);
+    margin-bottom:14px;
+  }
+  .service > h2{
+    margin:0;
+    padding:11px 16px;
+    font-size:14px;letter-spacing:.1em;
+    font-weight:700;
+    color:#fff;background:var(--green);
+  }
+  .dish{padding:16px;border-top:1px solid var(--line);}
+  .dish:first-of-type{border-top:0;}
+  .dish h3{
+    margin:0 0 6px;
+    font-size:23px;line-height:1.2;
+    font-weight:700;letter-spacing:-.01em;
+  }
+  .qty{
+    display:inline-block;
+    font-variant-numeric:tabular-nums;
+    font-weight:700;
+    color:var(--green);
+  }
+  .side{
+    margin:5px 0 0;
+    font-size:18px;
+    display:flex;gap:9px;align-items:baseline;
+  }
+  .side::before{
+    content:"";
+    flex:0 0 7px;height:7px;
+    background:var(--green);
+    transform:translateY(-3px);
+  }
+  .alt{
+    margin:8px 0 0;
+    font-size:16px;color:var(--ink-soft);
+    border-left:3px solid var(--line);
+    padding-left:11px;
+  }
+  .recipe-btn{
+    margin-top:12px;
+    display:inline-block;
+    padding:9px 14px;
+    border:1.5px solid var(--green);
+    background:transparent;color:var(--green);
+    border-radius:3px;
+    font:inherit;font-size:15px;font-weight:700;
+    cursor:pointer;
+  }
+  .recipe-btn:focus-visible{outline:3px solid var(--green);outline-offset:2px;}
+  .recipe{
+    margin-top:12px;
+    background:var(--wash);
+    padding:14px 16px 4px;
+    display:none;
+  }
+  .recipe.open{display:block;}
+  .recipe ol{margin:0;padding-left:22px;}
+  .recipe li{margin-bottom:9px;font-size:16.5px;line-height:1.4;}
+  .recipe .note{
+    margin:2px 0 12px;font-size:15px;
+    color:var(--ink-soft);font-style:italic;
+  }
+
+  footer{
+    padding:6px 16px 0;
+    font-size:13.5px;color:var(--ink-soft);
+  }
+
+  @media (min-width:720px){
+    body{font-size:18px;}
+    header,main,footer,.alert{max-width:760px;margin-left:auto;margin-right:auto;}
+    header{border-radius:0;}
+    .services{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start;}
+  }
+  @media (prefers-reduced-motion:no-preference){
+    .recipe.open{animation:drop .18s ease-out;}
+    @keyframes drop{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="today-label" id="dateLine"></p>
+  <h1 id="dayName">—</h1>
+  <nav class="strip" id="strip" aria-label="Días de la semana"></nav>
+</header>
+
+<div id="alerts"></div>
+
+<main>
+  <div class="services">
+    <section class="service" id="comida"><h2>Comida</h2></section>
+    <section class="service" id="cena"><h2>Cena</h2></section>
+  </div>
+</main>
+
+<footer>
+  <p>Pesos de carne y pescado ya cocinados. Pasta, soja texturizada, arroz, garbanzo y harina, en seco.</p>
+</footer>
+
+<script>
+const RECETAS = {
+  pasta:{t:"Pasta con soja texturizada",p:[
+    "Remojar la soja texturizada 20 min en agua. Escurrir.",
+    "Refrito de ajo y cebolla en AOVE.",
+    "Añadir la soja escurrida y refreír.",
+    "Añadir tomate Mutti (bastante).",
+    "Incorporar la pasta cocida y un poco de agua de cocción."]},
+  lenguado:{t:"Lenguado / acedias al horno",p:[
+    "Cama de rodajas de limón en la bandeja.",
+    "Colocar el pescado. Por encima: AOVE, ajo y perejil.",
+    "Horno 160 °C con vapor, sobre todo al principio. Unos 18 min.",
+    "Servir con salsa verde de perejil y lima."]},
+  bacalao:{t:"Bacalao al horno",p:[
+    "Descongelar el bacalao 1 hora antes.",
+    "Refrito: ajo, cebolla, 2 pimientos y tomate Mutti natural, generoso.",
+    "Especias: pimienta, cúrcuma, jengibre, nuez moscada.",
+    "Horno: empezar a 160 °C y subir a 175 °C con 2 toques de vapor.",
+    "Unos 24 min. Controlar con sonda."]},
+  paella:{t:"Paella",p:[
+    "Refrito: ajo, cebolla, pimiento, calabacín y tomate.",
+    "Tener el contramuslo de pavo ya cocinado al ajo el día antes.",
+    "Añadir las gambas peladas sin cabeza.",
+    "Incorporar las alcachofas.",
+    "Incorporar el arroz y el caldo. Cocer."]},
+  hummus:{t:"Hummus",p:[
+    "100 g de garbanzo seco, remojado y cocido.",
+    "Añadir 1 lima, 1 ajo, 1 cucharada de yogur y AOVE.",
+    "Triturar todo."]},
+  alcachofas:{t:"Alcachofas en salsa",p:[
+    "Refrito de 1 cebolla y un 30 % de ajo en AOVE.",
+    "Añadir vino blanco.",
+    "Añadir 1-2 cucharadas de harina nixtamalizada para espesar.",
+    "Triturar, con sal y un toque de leche desnatada.",
+    "Incorporar las alcachofas con un poco de agua, moviendo la sartén para que cojan la salsa y no se peguen, hasta reducir.",
+    "Terminar con perejil picado, toque de pimentón y pimienta rosa."]},
+  boquerones:{t:"Boquerones al horno",p:[
+    "Limpios y sin espina.",
+    "Enharinar.",
+    "Aceite en spray.",
+    "Horno precalentado a 200 °C, arriba y abajo con aire, unos 12 min."]},
+  zanahoria:{t:"Salsa de zanahoria",p:[
+    "Crema caliente de cebolla, ajo, zanahoria y tomate.",
+    "Triturar hasta que quede fina.",
+    "Se sirve con el pavo a la plancha."]}
+};
+
+const DIAS = [
+ {n:"Lunes",
+  comida:{platos:[{t:"Pasta con soja texturizada",q:"70 g pasta seca · 90 g soja texturizada seca",
+                   sides:["Refrito de ajo, cebolla y tomate Mutti"],r:"pasta"}]},
+  cena:{platos:[{t:"Pavo a la plancha",q:"175 g",
+                 alt:"Alternativa: filetes de pavo empanados",
+                 sides:["Coliflor al horno 200 g"]}]}},
+
+ {n:"Martes",
+  comida:{platos:[{t:"Salmón al horno",q:"200 g",
+                   sides:["Pan de centeno 40 g","Espárragos 150 g"]}]},
+  cena:{platos:[{t:"Salsa de zanahoria",q:"",
+                 sides:["Pavo a la plancha 175 g","Coliflores al vapor 150 g"],r:"zanahoria"}]}},
+
+ {n:"Miércoles",
+  comida:{platos:[{t:"Tortilla de harina nixtamalizada",q:"60 g harina · 170 g pavo picado · 100 g tomate Mutti",
+                   sides:["Coliflores al vapor 200 g"]}]},
+  cena:{platos:[{t:"Boquerones al horno",q:"260 g",
+                 alt:"Alternativa: albóndigas de pavo en salsa de cebolla, vino, ajo y tomate",
+                 sides:["Pasta con soja texturizada: 50 g pasta seca · 60 g soja seca · refrito","Calabacín al horno 100 g"],
+                 r:"boquerones"}]}},
+
+ {n:"Jueves",
+  comida:{platos:[{t:"Contramuslo de pavo al ajo",q:"180 g",
+                   sides:["Alcachofas en salsa 200 g"],r:"alcachofas"}]},
+  cena:{platos:[{t:"Bacalao al horno",q:"280 g",
+                 sides:["Su refrito: ajo, cebolla, 2 pimientos, tomate Mutti","Montaditos de bonito y pimiento del piquillo con pan de centeno"],
+                 r:"bacalao"}]},
+  aviso:"<b>Antes de la cena:</b> saca el bacalao a descongelar 1 hora antes."},
+
+ {n:"Viernes",
+  comida:{platos:[{t:"Lenguado o acedias al horno",q:"280 g",
+                   sides:["Montaditos de bonito y pimiento del piquillo con pan de centeno","Coliflor y calabacín al horno 200 g"],
+                   r:"lenguado"}]},
+  cena:{platos:[{t:"Sardinas a la plancha",q:"240 g",
+                 sides:["Espárragos 150 g","Berenjena rellena al horno 200 g"]}]},
+  aviso:"<b>Para mañana:</b> deja hecha la paella y cocina hoy el contramuslo de pavo al ajo."},
+
+ {n:"Sábado",
+  comida:{platos:[{t:"Paella",q:"150 g gambas peladas · 60 g contramuslo de pavo · 60 g arroz seco",
+                   sides:["Alcachofas","Refrito de verduras"],
+                   alt:"Se prepara el día antes",r:"paella"}]},
+  cena:{platos:[{t:"Carne con tomate o lasaña",q:"170 g",
+                 sides:["Hummus 200 g","Alcachofas en salsa 150 g"],r:"hummus"}]}},
+
+ {n:"Domingo",
+  comida:{platos:[{t:"Pavo a la plancha",q:"175 g",
+                   sides:["Arroz 50 g","Coliflores al vapor 100 g","Salsa de zanahoria 150 g"],r:"zanahoria"}]},
+  cena:{platos:[{t:"Pinchitos de pollo o pavo",q:"170 g",
+                 sides:["Hummus 100 g","Coliflor y calabacín al horno 200 g"],r:"hummus"}]},
+  aviso:"Hoy y mañana no hay pescado."}
+];
+
+const idxHoy = (new Date().getDay() + 6) % 7;
+let sel = idxHoy;
+
+const strip = document.getElementById('strip');
+DIAS.forEach((d,i)=>{
+  const b = document.createElement('button');
+  b.textContent = d.n.slice(0,3);
+  b.setAttribute('aria-label', d.n);
+  b.onclick = ()=>{ sel = i; render(); };
+  strip.appendChild(b);
+});
+
+function esc(s){return String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
+
+function servicio(el, titulo, data){
+  el.innerHTML = '<h2>'+titulo+'</h2>';
+  data.platos.forEach((p,k)=>{
+    const d = document.createElement('div');
+    d.className = 'dish';
+    let h = '<h3>'+esc(p.t)+(p.q?' <span class="qty">'+esc(p.q)+'</span>':'')+'</h3>';
+    (p.sides||[]).forEach(s=>{ h += '<p class="side">'+esc(s)+'</p>'; });
+    if(p.alt) h += '<p class="alt">'+esc(p.alt)+'</p>';
+    if(p.r && RECETAS[p.r]){
+      const id = 'rec-'+titulo+'-'+k;
+      const r = RECETAS[p.r];
+      h += '<button class="recipe-btn" aria-expanded="false" aria-controls="'+id+'">Ver receta: '+esc(r.t)+'</button>';
+      h += '<div class="recipe" id="'+id+'"><ol>'+r.p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></div>';
+    }
+    d.innerHTML = h;
+    const btn = d.querySelector('.recipe-btn');
+    if(btn){
+      const panel = d.querySelector('.recipe');
+      btn.onclick = ()=>{
+        const open = panel.classList.toggle('open');
+        btn.setAttribute('aria-expanded', open);
+        btn.textContent = (open?'Ocultar receta: ':'Ver receta: ') + RECETAS[p.r].t;
+      };
+    }
+    el.appendChild(d);
+  });
+}
+
+function render(){
+  const d = DIAS[sel];
+  document.getElementById('dayName').textContent = d.n;
+  document.getElementById('dateLine').textContent =
+    sel === idxHoy ? 'Servicio de hoy' : 'Consultando otro día · hoy es ' + DIAS[idxHoy].n;
+
+  [...strip.children].forEach((b,i)=>b.setAttribute('aria-current', i===sel));
+
+  document.getElementById('alerts').innerHTML =
+    d.aviso ? '<div class="alert">'+d.aviso+'</div>' : '';
+
+  servicio(document.getElementById('comida'), 'Comida', d.comida);
+  servicio(document.getElementById('cena'), 'Cena', d.cena);
+  window.scrollTo(0,0);
+}
+
+render();
+</script>
+</body>
+</html>
